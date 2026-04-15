@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Frameworks de IA & LLMs</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0d0d1a;
+      --surface: #13132a;
+      --card: #1a1a35;
+      --accent1: #7c3aed;
+      --accent2: #06b6d4;
+      --accent3: #10b981;
+      --accent4: #f59e0b;
+      --accent5: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: rgba(124,58,237,0.3);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ── SLIDES ── */
+    .deck { width: 100%; height: 100vh; position: relative; }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px 80px;
+      opacity: 0;
+      transform: translateX(60px);
+      transition: opacity .5s ease, transform .5s ease;
+      pointer-events: none;
+    }
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: all;
+    }
+    .slide.exit {
+      opacity: 0;
+      transform: translateX(-60px);
+    }
+
+    /* ── BACKGROUND BLOBS ── */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.12;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob1 { width:500px; height:500px; background:var(--accent1); top:-150px; left:-150px; }
+    .blob2 { width:400px; height:400px; background:var(--accent2); bottom:-100px; right:-100px; }
+    .blob3 { width:300px; height:300px; background:var(--accent3); top:50%; left:50%; transform:translate(-50%,-50%); }
+
+    /* ── PROGRESS ── */
+    .progress-bar {
+      position: fixed;
+      bottom: 0; left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      transition: width .4s ease;
+      z-index: 100;
+    }
+
+    /* ── NAV ── */
+    .nav {
+      position: fixed;
+      bottom: 28px; right: 40px;
+      display: flex; gap: 12px;
+      z-index: 100;
+      align-items: center;
+    }
+    .nav button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      transition: all .2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav button:hover { background: var(--accent1); border-color: var(--accent1); }
+    .nav button:disabled { opacity: 0.3; cursor: default; }
+
+    .slide-counter {
+      position: fixed;
+      bottom: 36px; left: 40px;
+      font-size: 13px;
+      color: var(--muted);
+      z-index: 100;
+      letter-spacing: 1px;
+    }
+
+    /* ── KEYBOARD HINT ── */
+    .hint {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: var(--muted);
+      opacity: 0.5;
+      z-index: 100;
+    }
+
+    /* ── SLIDE 1 — HERO ── */
+    .hero-slide { background: radial-gradient(ellipse at center, #1a0a3d 0%, var(--bg) 70%); }
+    .hero-badge {
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 6px 18px;
+      border-radius: 20px;
+      margin-bottom: 24px;
+    }
+    .hero-title {
+      font-size: clamp(36px, 5vw, 68px);
+      font-weight: 800;
+      line-height: 1.1;
+      text-align: center;
+      margin-bottom: 20px;
+      background: linear-gradient(135deg, #fff 30%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-subtitle {
+      font-size: 20px;
+      color: var(--muted);
+      text-align: center;
+      max-width: 640px;
+      line-height: 1.6;
+    }
+    .hero-chips {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 40px;
+    }
+    .chip {
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid;
+    }
+    .chip-purple { background: rgba(124,58,237,.15); border-color: var(--accent1); color: #a78bfa; }
+    .chip-cyan   { background: rgba(6,182,212,.15);  border-color: var(--accent2); color: #67e8f9; }
+    .chip-green  { background: rgba(16,185,129,.15); border-color: var(--accent3); color: #6ee7b7; }
+    .chip-amber  { background: rgba(245,158,11,.15); border-color: var(--accent4); color: #fcd34d; }
+    .chip-red    { background: rgba(239,68,68,.15);  border-color: var(--accent5); color: #fca5a5; }
+
+    /* ── SLIDE TITLES ── */
+    .slide-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .slide-title {
+      font-size: clamp(26px, 3.5vw, 48px);
+      font-weight: 800;
+      margin-bottom: 8px;
+      line-height: 1.15;
+    }
+    .slide-desc {
+      font-size: 16px;
+      color: var(--muted);
+      margin-bottom: 36px;
+      max-width: 700px;
+    }
+
+    /* ── TWO-COL ── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s;
+    }
+    .card:hover { transform: translateY(-3px); }
+    .card-accent {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 3px;
+    }
+    .card-icon {
+      font-size: 36px;
+      margin-bottom: 14px;
+      display: block;
+    }
+    .card-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .card-body {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 10px;
+      margin: 4px 4px 0 0;
+    }
+
+    /* ── THREE-COL ── */
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* ── TIMELINE ── */
+    .timeline { width: 100%; max-width: 860px; }
+    .tl-item {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+      align-items: flex-start;
+    }
+    .tl-dot {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      border: 2px solid;
+    }
+    .tl-line { display: flex; flex-direction: column; justify-content: center; }
+    .tl-title { font-weight: 700; font-size: 16px; margin-bottom: 3px; }
+    .tl-desc  { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    /* ── FEATURE LIST ── */
+    .feature-list { list-style: none; width: 100%; max-width: 700px; }
+    .feature-list li {
+      display: flex; align-items: flex-start; gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .feature-list li:last-child { border-bottom: none; }
+    .fl-icon { font-size: 22px; margin-top: 1px; flex-shrink: 0; }
+
+    /* ── COMPARE TABLE ── */
+    .compare { width: 100%; max-width: 1000px; border-collapse: collapse; font-size: 14px; }
+    .compare th, .compare td {
+      padding: 14px 18px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .compare th {
+      background: rgba(124,58,237,.2);
+      font-weight: 700;
+      letter-spacing: .5px;
+      font-size: 13px;
+    }
+    .compare tr:hover td { background: rgba(255,255,255,.03); }
+    .dot-yes  { color: var(--accent3); font-size: 18px; }
+    .dot-no   { color: var(--accent5); font-size: 18px; }
+    .dot-part { color: var(--accent4); font-size: 18px; }
+
+    /* ── ARCH DIAGRAM ── */
+    .arch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 760px;
+    }
+    .arch-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .arch-box {
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid;
+      text-align: center;
+      min-width: 130px;
+    }
+    .arch-arrow { font-size: 22px; color: var(--muted); }
+
+    /* ── FULL WIDTH CENTER ── */
+    .full-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      position: relative; z-index: 1;
+    }
+
+    /* ── GLOW CARD ── */
+    .glow-card {
+      background: linear-gradient(135deg, rgba(124,58,237,.15), rgba(6,182,212,.1));
+      border: 1px solid rgba(124,58,237,.4);
+      border-radius: 20px;
+      padding: 32px 40px;
+      max-width: 820px;
+      text-align: center;
+    }
+    .glow-card p { font-size: 18px; line-height: 1.8; color: var(--muted); }
+    .glow-card strong { color: var(--text); }
+
+    /* ── USE CASE GRID ── */
+    .usecase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      max-width: 900px;
+      width: 100%;
+    }
+    .usecase-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex; gap: 16px; align-items: flex-start;
+    }
+    .usecase-icon { font-size: 28px; flex-shrink: 0; }
+    .usecase-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .usecase-desc  { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    /* ── CLOSING ── */
+    .closing-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      max-width: 1100px;
+      width: 100%;
+      margin-top: 24px;
+    }
+    .closing-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+    }
+    .closing-item .icon { font-size: 32px; margin-bottom: 10px; }
+    .closing-item .label { font-size: 13px; color: var(--muted); }
+    .closing-item .value { font-size: 16px; font-weight: 700; margin-top: 4px; }
+
+    /* ── SCROLLABLE CONTENT ── */
+    .scroll-content {
+      overflow-y: auto;
+      max-height: 60vh;
+      width: 100%;
+      padding-right: 8px;
+    }
+    .scroll-content::-webkit-scrollbar { width: 4px; }
+    .scroll-content::-webkit-scrollbar-thumb { background: var(--accent1); border-radius: 4px; }
+
+    /* ── FULLSCREEN BUTTON ── */
+    #btnFs {
+      position: fixed;
+      top: 20px; right: 24px;
+      z-index: 200;
+      width: 40px; height: 40px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .2s;
+      line-height: 1;
+    }
+    #btnFs:hover {
+      background: var(--accent1);
+      border-color: var(--accent1);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(124,58,237,.5);
+      transform: scale(1.1);
+    }
+    #btnFs.is-fs {
+      color: #fff;
+      background: rgba(124,58,237,.25);
+      border-color: var(--accent1);
+    }
+
+    /* ══════════════════════════════════════
+       ANIMATIONS
+    ══════════════════════════════════════ */
+
+    /* Blobs drift */
+    @keyframes blob-drift {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33%      { transform: translate(40px,-30px) scale(1.07); }
+      66%      { transform: translate(-25px,35px) scale(0.95); }
+    }
+    @keyframes blob-drift-r {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33%      { transform: translate(-35px,25px) scale(1.04); }
+      66%      { transform: translate(30px,-40px) scale(0.97); }
+    }
+    .blob1 { animation: blob-drift   20s ease-in-out infinite; }
+    .blob2 { animation: blob-drift-r 25s ease-in-out infinite; }
+    .blob3 { animation: blob-drift   17s ease-in-out infinite 4s; }
+
+    /* Particle canvas */
+    #particles {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+
+    /* Float */
+    @keyframes float {
+      0%,100% { transform: translateY(0px); }
+      50%      { transform: translateY(-12px); }
+    }
+    @keyframes float-slow {
+      0%,100% { transform: translateY(0px) rotate(0deg); }
+      50%      { transform: translateY(-8px) rotate(4deg); }
+    }
+
+    /* Hero badge pulse */
+    @keyframes badge-pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(124,58,237,0); }
+      50%      { box-shadow: 0 0 24px 6px rgba(124,58,237,0.45); }
+    }
+    .hero-badge { animation: badge-pulse 3s ease-in-out infinite; }
+
+    /* Slide-label glow */
+    @keyframes label-glow {
+      0%,100% { opacity:.85; letter-spacing:3px; }
+      50%      { opacity:1;   letter-spacing:4px; }
+    }
+    .slide-label { animation: label-glow 4s ease-in-out infinite; }
+
+    /* Card stagger entrance */
+    @keyframes card-enter {
+      from { opacity:0; transform:translateY(28px) scale(.97); }
+      to   { opacity:1; transform:translateY(0)    scale(1); }
+    }
+    .slide.active .anim-card {
+      animation: card-enter .55s cubic-bezier(.22,1,.36,1) both;
+    }
+    .slide.active .anim-card:nth-child(1)  { animation-delay:.08s; }
+    .slide.active .anim-card:nth-child(2)  { animation-delay:.16s; }
+    .slide.active .anim-card:nth-child(3)  { animation-delay:.24s; }
+    .slide.active .anim-card:nth-child(4)  { animation-delay:.32s; }
+    .slide.active .anim-card:nth-child(5)  { animation-delay:.40s; }
+    .slide.active .anim-card:nth-child(6)  { animation-delay:.48s; }
+
+    /* Title slide-up */
+    @keyframes title-up {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .slide.active .slide-title { animation: title-up .6s cubic-bezier(.22,1,.36,1) both .05s; }
+    .slide.active .slide-desc  { animation: title-up .6s cubic-bezier(.22,1,.36,1) both .15s; }
+    .slide.active .slide-label { animation: title-up .5s ease both 0s, label-glow 4s ease-in-out 1s infinite; }
+
+    /* Hero chip float-in */
+    @keyframes chip-in {
+      from { opacity:0; transform:translateY(16px) scale(.9); }
+      to   { opacity:1; transform:translateY(0)    scale(1); }
+    }
+    .hero-chips .chip {
+      animation: chip-in .5s cubic-bezier(.22,1,.36,1) both;
+    }
+    .hero-chips .chip:nth-child(1) { animation-delay:.3s; }
+    .hero-chips .chip:nth-child(2) { animation-delay:.4s; }
+    .hero-chips .chip:nth-child(3) { animation-delay:.5s; }
+    .hero-chips .chip:nth-child(4) { animation-delay:.6s; }
+    .hero-chips .chip:nth-child(5) { animation-delay:.7s; }
+
+    /* Chip hover lift */
+    .chip { transition: transform .2s, box-shadow .2s; cursor:default; }
+    .chip:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(124,58,237,.3); }
+
+    /* Hero title gradient sweep */
+    @keyframes grad-sweep {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .hero-title {
+      background: linear-gradient(135deg, #fff 20%, var(--accent2) 40%, var(--accent1) 60%, #fff 80%);
+      background-size: 300% 300%;
+      animation: grad-sweep 6s ease infinite;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Shimmer on table header */
+    @keyframes th-shimmer {
+      0%   { background-position: -200% center; }
+      100% { background-position:  200% center; }
+    }
+    .compare th {
+      background: linear-gradient(90deg,
+        rgba(124,58,237,.2) 25%,
+        rgba(124,58,237,.38) 50%,
+        rgba(124,58,237,.2) 75%
+      );
+      background-size: 200% auto;
+      animation: th-shimmer 4s linear infinite;
+    }
+
+    /* Effort bar animate */
+    .ebar { width:0 !important; transition: width 1.2s cubic-bezier(.22,1,.36,1); }
+
+    /* Animated border glow on hero cards */
+    @keyframes border-glow {
+      0%,100% { box-shadow: 0 0 0 1px rgba(124,58,237,.3); }
+      50%      { box-shadow: 0 0 16px 2px rgba(124,58,237,.5); }
+    }
+    .card:hover { animation: border-glow 2s ease infinite; }
+
+    /* Closing icons float */
+    .closing-item .icon {
+      display:block;
+      animation: float-slow 4s ease-in-out infinite;
+    }
+    .closing-item:nth-child(2) .icon { animation-delay:.5s; }
+    .closing-item:nth-child(3) .icon { animation-delay:1s; }
+    .closing-item:nth-child(4) .icon { animation-delay:1.5s; }
+    .closing-item:nth-child(5) .icon { animation-delay:2s; }
+
+    /* Slide-in from bottom for hero subtitle */
+    @keyframes hero-sub-in {
+      from { opacity:0; transform: translateY(24px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    .slide.active .hero-subtitle { animation: hero-sub-in .7s ease both .4s; }
+
+    /* Blinking cursor for typing effect */
+    @keyframes blink {
+      0%,100% { opacity:1; }
+      50%      { opacity:0; }
+    }
+    .cursor {
+      display:inline-block;
+      width:3px; height:1em;
+      background:var(--accent2);
+      vertical-align:middle;
+      border-radius:2px;
+      animation: blink .8s step-end infinite;
+      margin-left:4px;
+    }
+
+    /* Orbit ring around hero badge */
+    @keyframes orbit {
+      from { transform: rotate(0deg) translateX(70px) rotate(0deg); }
+      to   { transform: rotate(360deg) translateX(70px) rotate(-360deg); }
+    }
+    .orbit-dot {
+      position:absolute;
+      width:6px; height:6px;
+      border-radius:50%;
+      pointer-events:none;
+    }
+
+    /* Progress bar shimmer */
+    @keyframes bar-shimmer {
+      0%   { background-position: -100% 0; }
+      100% { background-position:  200% 0; }
+    }
+    .progress-bar {
+      background: linear-gradient(90deg,
+        var(--accent1) 0%, var(--accent2) 50%, var(--accent1) 100%
+      );
+      background-size: 200% auto;
+      animation: bar-shimmer 2s linear infinite;
+    }
+
+    /* Nav button pulse on hover */
+    .nav button:hover {
+      box-shadow: 0 0 16px rgba(124,58,237,.6);
+      transform: scale(1.1);
+    }
+
+    /* Row highlight on table hover */
+    .compare tr { transition: background .2s; }
+
+    /* MCP/A2A row highlight */
+    tr[style*="rgba(167"] td, tr[style*="rgba(96"] td {
+      animation: card-enter .5s ease both;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<div class="progress-bar" id="progress"></div>
+
+<div class="deck" id="deck">
+
+  <!-- ══════════════════ SLIDE 1 — HERO ══════════════════ -->
+  <div class="slide hero-slide active" id="s0">
+    <div class="full-center">
+      <div class="hero-badge">🤖 Inteligência Artificial</div>
+      <h1 class="hero-title">Frameworks de IA<br>& Large Language Models</h1>
+      <p class="hero-subtitle">
+        Uma visão completa sobre LangChain, LangGraph, CrewAI e as principais ferramentas
+        para construir aplicações de IA modernas.
+      </p>
+      <div class="hero-chips">
+        <span class="chip chip-purple">🔗 LangChain</span>
+        <span class="chip chip-cyan">🕸️ LangGraph</span>
+        <span class="chip chip-green">🤝 CrewAI</span>
+        <span class="chip chip-amber">🧠 LLMs</span>
+        <span class="chip chip-red">⚡ Agentes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 2 — O QUE SÃO LLMs ══════════════════ -->
+  <div class="slide" id="s1">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent2)">📚 Fundamentos</div>
+      <h2 class="slide-title">O que são Large Language Models?</h2>
+      <p class="slide-desc">Modelos de linguagem treinados em bilhões de parâmetros para compreender e gerar texto.</p>
+      <div class="two-col">
+        <div class="card anim-card">
+          <div class="card-accent" style="background:linear-gradient(90deg,var(--accent2),var(--accent1))"></div>
+          <span class="card-icon">🧠</span>
+          <div class="card-title">Como funcionam</div>
+          <div class="card-body">
+            Treinados em enormes corpus de texto usando <strong>Transformers</strong> e mecanismos de atenção.
+            Preveem o próximo token com base no contexto — mas produzem raciocínio emergente sofisticado.
+          </div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:linear-gradient(90deg,var(--accent3),var(--accent2))"></div>
+          <span class="card-icon">🌍</span>
+          <div class="card-title">Principais modelos</div>
+          <div class="card-body">
+            <span class="tag" style="background:rgba(124,58,237,.2);border:1px solid var(--accent1);color:#a78bfa">GPT-4o</span>
+            <span class="tag" style="background:rgba(6,182,212,.2);border:1px solid var(--accent2);color:#67e8f9">Claude 3.5</span>
+            <span class="tag" style="background:rgba(16,185,129,.2);border:1px solid var(--accent3);color:#6ee7b7">Gemini 2</span>
+            <span class="tag" style="background:rgba(245,158,11,.2);border:1px solid var(--accent4);color:#fcd34d">Llama 3</span>
+            <span class="tag" style="background:rgba(239,68,68,.2);border:1px solid var(--accent5);color:#fca5a5">Mistral</span>
+            <br><br>
+            <span style="color:var(--muted);font-size:13px">Diferentes tradeoffs entre velocidade, custo, capacidade e privacidade.</span>
+          </div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:linear-gradient(90deg,var(--accent4),var(--accent3))"></div>
+          <span class="card-icon">⚡</span>
+          <div class="card-title">Capacidades</div>
+          <div class="card-body">
+            Geração de texto, sumarização, tradução, análise de código, resposta a perguntas,
+            raciocínio lógico, extração de dados estruturados e muito mais.
+          </div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:linear-gradient(90deg,var(--accent5),var(--accent4))"></div>
+          <span class="card-icon">🔒</span>
+          <div class="card-title">Limitações</div>
+          <div class="card-body">
+            Hallucinations (alucinações), falta de memória persistente, janela de contexto limitada,
+            sem acesso a dados em tempo real — por isso os <strong>frameworks</strong> são essenciais.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 3 — POR QUE FRAMEWORKS ══════════════════ -->
+  <div class="slide" id="s2">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent3)">🤔 Motivação</div>
+      <h2 class="slide-title">Por que usar Frameworks de IA?</h2>
+      <p class="slide-desc">LLMs sozinhos são poderosos — mas limitados para aplicações reais.</p>
+      <div class="arch">
+        <div class="arch-row">
+          <div class="arch-box" style="background:rgba(239,68,68,.1);border-color:var(--accent5);color:#fca5a5">
+            LLM puro<br><small style="font-weight:400;font-size:11px">sem memória, sem tools</small>
+          </div>
+        </div>
+        <div class="arch-arrow">▼</div>
+        <div class="arch-row">
+          <div class="arch-box" style="background:rgba(245,158,11,.1);border-color:var(--accent4);color:#fcd34d">📦 Framework</div>
+        </div>
+        <div class="arch-arrow">▼</div>
+        <div class="arch-row">
+          <div class="arch-box" style="background:rgba(16,185,129,.1);border-color:var(--accent3);color:#6ee7b7">🗃️ Memória</div>
+          <div class="arch-box" style="background:rgba(6,182,212,.1);border-color:var(--accent2);color:#67e8f9">🔧 Ferramentas</div>
+          <div class="arch-box" style="background:rgba(124,58,237,.1);border-color:var(--accent1);color:#a78bfa">🔍 RAG</div>
+          <div class="arch-box" style="background:rgba(239,68,68,.1);border-color:var(--accent5);color:#fca5a5">🤝 Agentes</div>
+        </div>
+        <div class="arch-arrow">▼</div>
+        <div class="arch-row">
+          <div class="arch-box" style="background:rgba(16,185,129,.15);border-color:var(--accent3);color:#6ee7b7;min-width:320px">
+            ✅ Aplicação de IA robusta e escalável
+          </div>
+        </div>
+      </div>
+      <div class="glow-card" style="margin-top:28px;padding:20px 32px">
+        <p>Frameworks resolvem: <strong>orquestração de prompts</strong>, <strong>integração com APIs</strong>,
+        <strong>recuperação de contexto (RAG)</strong>, <strong>execução de ferramentas</strong> e
+        <strong>coordenação de agentes</strong> autônomos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 4 — LANGCHAIN ══════════════════ -->
+  <div class="slide" id="s3">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent1)">🔗 Framework #1</div>
+      <h2 class="slide-title" style="background:linear-gradient(135deg,#a78bfa,#67e8f9);-webkit-background-clip:text;-webkit-text-fill-color:transparent">LangChain</h2>
+      <p class="slide-desc">O framework mais popular para construir aplicações com LLMs. Abstrai complexidade e conecta tudo.</p>
+      <div class="three-col">
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent1)"></div>
+          <span class="card-icon">⛓️</span>
+          <div class="card-title">Chains</div>
+          <div class="card-body">Encadeamento de chamadas LLM, prompts e transformações em pipelines sequenciais reutilizáveis.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent2)"></div>
+          <span class="card-icon">🔍</span>
+          <div class="card-title">RAG</div>
+          <div class="card-body">Retrieval-Augmented Generation: integra vetores, embeddings e buscas semânticas para dar contexto ao LLM.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent3)"></div>
+          <span class="card-icon">🛠️</span>
+          <div class="card-title">Tools & Agents</div>
+          <div class="card-body">Permite ao LLM usar ferramentas externas: buscas, APIs, bancos de dados, calculadoras e código.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent4)"></div>
+          <span class="card-icon">💾</span>
+          <div class="card-title">Memory</div>
+          <div class="card-body">Sistemas de memória (buffer, summary, vector) para manter contexto em conversas longas.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent5)"></div>
+          <span class="card-icon">🔌</span>
+          <div class="card-title">Integrações</div>
+          <div class="card-body">+200 integrações: OpenAI, Anthropic, Pinecone, Chroma, Postgres, Slack, Gmail e muito mais.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:linear-gradient(90deg,var(--accent1),var(--accent2))"></div>
+          <span class="card-icon">📦</span>
+          <div class="card-title">LCEL</div>
+          <div class="card-body">LangChain Expression Language: interface declarativa e composável para criar pipelines elegantes.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 5 — LANGCHAIN CODE ══════════════════ -->
+  <div class="slide" id="s4">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent1)">💻 LangChain na Prática</div>
+      <h2 class="slide-title">Exemplos de Código</h2>
+      <p class="slide-desc">Do simples ao avançado — veja como é intuitivo construir com LangChain.</p>
+      <div class="two-col" style="max-width:1000px">
+        <div class="card anim-card" style="font-family:monospace;font-size:13px">
+          <div class="card-accent" style="background:var(--accent1)"></div>
+          <div style="color:var(--accent4);margin-bottom:10px;font-family:sans-serif;font-size:12px;font-weight:700">⛓️ Chain Básica com LCEL</div>
+          <div style="line-height:1.9;color:#94a3b8">
+            <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain</span> <span style="color:#67e8f9">import</span> ChatOpenAI<br>
+            <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain.prompts</span> <span style="color:#67e8f9">import</span> ChatPromptTemplate<br><br>
+            <span style="color:#6ee7b7">prompt</span> = ChatPromptTemplate.from_template(<br>
+            &nbsp;&nbsp;<span style="color:#fca5a5">"Resuma em 3 pontos: {texto}"</span><br>
+            )<br><br>
+            <span style="color:#6ee7b7">llm</span> = ChatOpenAI(model=<span style="color:#fca5a5">"gpt-4o"</span>)<br><br>
+            <span style="color:#6ee7b7">chain</span> = prompt | llm<br>
+            <span style="color:#6ee7b7">result</span> = chain.invoke({<span style="color:#fca5a5">"texto"</span>: doc})<br>
+          </div>
+        </div>
+        <div class="card anim-card" style="font-family:monospace;font-size:13px">
+          <div class="card-accent" style="background:var(--accent3)"></div>
+          <div style="color:var(--accent4);margin-bottom:10px;font-family:sans-serif;font-size:12px;font-weight:700">🔍 RAG Pipeline</div>
+          <div style="line-height:1.9;color:#94a3b8">
+            <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain_community.vectorstores</span> <span style="color:#67e8f9">import</span> Chroma<br>
+            <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain.chains</span> <span style="color:#67e8f9">import</span> RetrievalQA<br><br>
+            <span style="color:#6ee7b7">vectordb</span> = Chroma.from_documents(<br>
+            &nbsp;&nbsp;docs, embeddings<br>
+            )<br><br>
+            <span style="color:#6ee7b7">qa_chain</span> = RetrievalQA.from_chain_type(<br>
+            &nbsp;&nbsp;llm=llm,<br>
+            &nbsp;&nbsp;retriever=vectordb.as_retriever()<br>
+            )<br><br>
+            <span style="color:#6ee7b7">answer</span> = qa_chain.invoke(<span style="color:#fca5a5">"Qual a política?"</span>)
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 5b — COMPARATIVO 3 ABORDAGENS ══════════════════ -->
+  <div class="slide" id="s4b">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent1)">⚖️ Comparativo de Esforço</div>
+      <h2 class="slide-title">Sem framework · Framework caseiro · Mercado</h2>
+      <p class="slide-desc">O que você constrói, mantém e paga em cada abordagem — do zero ao pronto.</p>
+
+      <!-- BARRA DE ESFORÇO VISUAL -->
+      <div style="display:flex;gap:12px;margin-bottom:22px;width:100%;max-width:1140px">
+        <div style="flex:1;text-align:center">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:#fca5a5;margin-bottom:6px;text-transform:uppercase">Esforço total</div>
+          <div style="background:rgba(255,255,255,.06);border-radius:8px;height:10px;overflow:hidden">
+            <div class="ebar" data-w="95%" style="width:0;height:100%;background:linear-gradient(90deg,#ef4444,#f87171);border-radius:8px;transition:width 1.2s cubic-bezier(.22,1,.36,1)"></div>
+          </div>
+          <div style="font-size:12px;color:#fca5a5;margin-top:5px">🔴 Muito alto</div>
+        </div>
+        <div style="flex:1;text-align:center">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:#fcd34d;margin-bottom:6px;text-transform:uppercase">Esforço total</div>
+          <div style="background:rgba(255,255,255,.06);border-radius:8px;height:10px;overflow:hidden">
+            <div class="ebar" data-w="65%" style="width:0;height:100%;background:linear-gradient(90deg,#f59e0b,#fcd34d);border-radius:8px;transition:width 1.2s cubic-bezier(.22,1,.36,1) .2s"></div>
+          </div>
+          <div style="font-size:12px;color:#fcd34d;margin-top:5px">🟡 Médio</div>
+        </div>
+        <div style="flex:1;text-align:center">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:#6ee7b7;margin-bottom:6px;text-transform:uppercase">Esforço total</div>
+          <div style="background:rgba(255,255,255,.06);border-radius:8px;height:10px;overflow:hidden">
+            <div class="ebar" data-w="20%" style="width:0;height:100%;background:linear-gradient(90deg,#10b981,#6ee7b7);border-radius:8px;transition:width 1.2s cubic-bezier(.22,1,.36,1) .4s"></div>
+          </div>
+          <div style="font-size:12px;color:#6ee7b7;margin-top:5px">🟢 Baixo</div>
+        </div>
+      </div>
+
+      <!-- TRÊS COLUNAS -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%;max-width:1140px;align-items:start">
+
+        <!-- COLUNA 1 — SEM FRAMEWORK -->
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.45);border-radius:12px;padding:12px 16px;text-align:center">
+            <div style="font-size:22px;margin-bottom:4px">🔴</div>
+            <div style="font-weight:800;font-size:14px;color:#fca5a5">Sem Framework</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px">OpenAI / Anthropic SDK puro</div>
+          </div>
+          <!-- código -->
+          <div class="card anim-card" style="font-family:monospace;font-size:11px;line-height:1.85;padding:16px 18px">
+            <div style="color:#94a3b8">
+              <span style="color:#475569"># Tudo na mão</span><br>
+              <span style="color:#6ee7b7">client</span> = OpenAI(api_key=...)<br>
+              <span style="color:#6ee7b7">history</span> = []&nbsp;&nbsp;<span style="color:#475569"># memória manual</span><br>
+              history.append({<span style="color:#fca5a5">"role"</span>:<span style="color:#fca5a5">"user"</span>,<br>
+              &nbsp;&nbsp;<span style="color:#fca5a5">"content"</span>: pergunta})<br><br>
+              <span style="color:#475569"># retry manual</span><br>
+              <span style="color:#67e8f9">for</span> attempt <span style="color:#67e8f9">in</span> <span style="color:#a78bfa">range</span>(<span style="color:#fcd34d">3</span>):<br>
+              &nbsp;&nbsp;<span style="color:#67e8f9">try</span>:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#6ee7b7">r</span> = client.chat.completions<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.create(model=<span style="color:#fca5a5">"gpt-4o"</span>,<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;messages=history)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#67e8f9">break</span><br>
+              &nbsp;&nbsp;<span style="color:#67e8f9">except</span>: time.sleep(<span style="color:#fcd34d">2**</span>attempt)<br><br>
+              <span style="color:#475569"># parsing manual</span><br>
+              <span style="color:#6ee7b7">txt</span> = r.choices[<span style="color:#fcd34d">0</span>].message.content<br>
+              history.append({<span style="color:#fca5a5">"role"</span>:<span style="color:#fca5a5">"assistant"</span>,<br>
+              &nbsp;&nbsp;<span style="color:#fca5a5">"content"</span>: txt})
+            </div>
+          </div>
+          <!-- itens -->
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#fca5a5">
+              <strong>⏱ Time-to-market</strong><br>
+              <span style="color:#94a3b8">Semanas — cada recurso (RAG, tools, agentes) é construído do zero.</span>
+            </div>
+            <div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#fca5a5">
+              <strong>🔧 Manutenção</strong><br>
+              <span style="color:#94a3b8">Alta. Mudanças na API do modelo quebram o código inteiro.</span>
+            </div>
+            <div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#fca5a5">
+              <strong>📈 Escalabilidade</strong><br>
+              <span style="color:#94a3b8">Ruim. Adicionar multi-agentes ou novo modelo = reescrever tudo.</span>
+            </div>
+            <div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#fca5a5">
+              <strong>✅ Quando faz sentido</strong><br>
+              <span style="color:#94a3b8">Prova de conceito rápida ou integração pontual muito simples.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUNA 2 — FRAMEWORK CASEIRO -->
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.45);border-radius:12px;padding:12px 16px;text-align:center">
+            <div style="font-size:22px;margin-bottom:4px">🟡</div>
+            <div style="font-weight:800;font-size:14px;color:#fcd34d">Framework Caseiro</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px">Abstração interna construída pelo time</div>
+          </div>
+          <!-- código -->
+          <div class="card anim-card" style="font-family:monospace;font-size:11px;line-height:1.85;padding:16px 18px">
+            <div style="color:#94a3b8">
+              <span style="color:#475569"># Sua camada de abstração</span><br>
+              <span style="color:#67e8f9">class</span> <span style="color:#fcd34d">LLMClient</span>:<br>
+              &nbsp;&nbsp;<span style="color:#67e8f9">def</span> <span style="color:#6ee7b7">__init__</span>(self, provider):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.provider = provider<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.history = []<br><br>
+              &nbsp;&nbsp;<span style="color:#67e8f9">def</span> <span style="color:#6ee7b7">chat</span>(self, msg, retries=<span style="color:#fcd34d">3</span>):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.history.append(msg)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#67e8f9">return</span> self._call_with_retry()<br><br>
+              &nbsp;&nbsp;<span style="color:#67e8f9">def</span> <span style="color:#6ee7b7">_call_with_retry</span>(self):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;...<span style="color:#475569"># implementar</span><br><br>
+              <span style="color:#475569"># RAG, tools, agents:</span><br>
+              <span style="color:#475569"># cada um = centenas de linhas</span><br>
+              <span style="color:#475569"># extras de código interno</span><br><br>
+              <span style="color:#6ee7b7">llm</span> = LLMClient(<span style="color:#fca5a5">"openai"</span>)<br>
+              <span style="color:#6ee7b7">resp</span> = llm.chat(<span style="color:#fca5a5">"Explique IA"</span>)
+            </div>
+          </div>
+          <!-- itens -->
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#fcd34d">
+              <strong>⏱ Time-to-market</strong><br>
+              <span style="color:#94a3b8">Meses. Você resolve os mesmos problemas que frameworks já resolveram.</span>
+            </div>
+            <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#fcd34d">
+              <strong>🔧 Manutenção</strong><br>
+              <span style="color:#94a3b8">Média-alta. O time vira dono de uma infraestrutura não-estratégica.</span>
+            </div>
+            <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#fcd34d">
+              <strong>📈 Escalabilidade</strong><br>
+              <span style="color:#94a3b8">Média. Funciona para o problema atual, mas cresce com custo alto.</span>
+            </div>
+            <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#fcd34d">
+              <strong>✅ Quando faz sentido</strong><br>
+              <span style="color:#94a3b8">Requisitos muito específicos de compliance ou arquitetura proprietária.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUNA 3 — FRAMEWORKS DE MERCADO -->
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="background:rgba(16,185,129,.13);border:1px solid rgba(16,185,129,.45);border-radius:12px;padding:12px 16px;text-align:center">
+            <div style="font-size:22px;margin-bottom:4px">🟢</div>
+            <div style="font-weight:800;font-size:14px;color:#6ee7b7">Frameworks de Mercado</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px">LangChain · LangGraph · CrewAI</div>
+          </div>
+          <!-- código -->
+          <div class="card anim-card" style="font-family:monospace;font-size:11px;line-height:1.85;padding:16px 18px">
+            <div style="color:#94a3b8">
+              <span style="color:#475569"># Tudo pronto, componível</span><br>
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain_openai</span> <span style="color:#67e8f9">import</span> ChatOpenAI<br>
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain_core.prompts</span> <span style="color:#67e8f9">import</span> ChatPromptTemplate<br>
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain.memory</span> <span style="color:#67e8f9">import</span> ConversationBufferMemory<br><br>
+              <span style="color:#6ee7b7">llm</span>    = ChatOpenAI(model=<span style="color:#fca5a5">"gpt-4o"</span>)<br>
+              <span style="color:#6ee7b7">prompt</span> = ChatPromptTemplate.from_messages([...])<br>
+              <span style="color:#6ee7b7">memory</span> = ConversationBufferMemory()<br><br>
+              <span style="color:#475569"># Pipeline em 1 linha</span><br>
+              <span style="color:#6ee7b7">chain</span> = prompt | llm<br><br>
+              <span style="color:#475569"># Trocar modelo = 1 palavra</span><br>
+              <span style="color:#6ee7b7">llm</span> = ChatAnthropic(<span style="color:#fca5a5">"claude-3-5"</span>)<br>
+              <span style="color:#475569"># RAG, tools, agents: plug-in</span>
+            </div>
+          </div>
+          <!-- itens -->
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#6ee7b7">
+              <strong>⏱ Time-to-market</strong><br>
+              <span style="color:#94a3b8">Dias. RAG, memória, tools, streaming e agentes disponíveis imediatamente.</span>
+            </div>
+            <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#6ee7b7">
+              <strong>🔧 Manutenção</strong><br>
+              <span style="color:#94a3b8">Baixa. Comunidade ativa, updates frequentes, bugs corrigidos pela OSS.</span>
+            </div>
+            <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#6ee7b7">
+              <strong>📈 Escalabilidade</strong><br>
+              <span style="color:#94a3b8">Alta. De um chatbot a 50 agentes em produção sem reescrever nada.</span>
+            </div>
+            <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:9px 12px;font-size:12px;color:#6ee7b7">
+              <strong>✅ Quando faz sentido</strong><br>
+              <span style="color:#94a3b8">Quase sempre — 95% dos casos de uso de IA corporativa e startups.</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 5c — OPENAI COM E SEM LANGCHAIN (CÓDIGO) ══════════════════ -->
+  <div class="slide" id="s4c">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent1)">💻 Comparativo de Código</div>
+      <h2 class="slide-title">OpenAI: SDK puro vs LangChain</h2>
+      <p class="slide-desc">A mesma tarefa, linha a linha — o que o framework elimina do seu código.</p>
+
+      <div class="two-col" style="max-width:1100px;align-items:stretch">
+
+        <!-- SEM LANGCHAIN -->
+        <div style="display:flex;flex-direction:column;gap:0">
+          <div style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);border-bottom:none;border-radius:14px 14px 0 0;padding:10px 20px;display:flex;align-items:center;gap:10px">
+            <span style="font-size:20px">🔴</span>
+            <span style="font-weight:700;font-size:14px;color:#fca5a5">Sem LangChain — OpenAI SDK puro</span>
+          </div>
+          <div class="card anim-card" style="font-family:monospace;font-size:12.5px;border-radius:0 0 14px 14px;border-top:none;line-height:1.95">
+            <div style="color:#94a3b8">
+              <span style="color:#67e8f9">import</span> os<br>
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">openai</span> <span style="color:#67e8f9">import</span> OpenAI<br><br>
+              <span style="color:#475569"># 1. Instanciar cliente manualmente</span><br>
+              <span style="color:#6ee7b7">client</span> = OpenAI(api_key=os.getenv(<span style="color:#fca5a5">"OPENAI_API_KEY"</span>))<br><br>
+              <span style="color:#475569"># 2. Montar a lista de mensagens na mão</span><br>
+              <span style="color:#6ee7b7">messages</span> = [<br>
+              &nbsp;&nbsp;{<span style="color:#fca5a5">"role"</span>: <span style="color:#fca5a5">"system"</span>,<br>
+              &nbsp;&nbsp;&nbsp;<span style="color:#fca5a5">"content"</span>: <span style="color:#fca5a5">"Você é um assistente útil."</span>},<br>
+              &nbsp;&nbsp;{<span style="color:#fca5a5">"role"</span>: <span style="color:#fca5a5">"user"</span>,<br>
+              &nbsp;&nbsp;&nbsp;<span style="color:#fca5a5">"content"</span>: <span style="color:#fca5a5">f"Explique {tema} em 3 pontos."</span>}<br>
+              ]<br><br>
+              <span style="color:#475569"># 3. Chamada HTTP explícita</span><br>
+              <span style="color:#6ee7b7">response</span> = client.chat.completions.create(<br>
+              &nbsp;&nbsp;model=<span style="color:#fca5a5">"gpt-4o"</span>,<br>
+              &nbsp;&nbsp;messages=messages,<br>
+              &nbsp;&nbsp;temperature=<span style="color:#fcd34d">0.7</span><br>
+              )<br><br>
+              <span style="color:#475569"># 4. Extrair texto do objeto de resposta</span><br>
+              <span style="color:#6ee7b7">texto</span> = response.choices[<span style="color:#fcd34d">0</span>].message.content<br>
+              <span style="color:#a78bfa">print</span>(texto)
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:7px">
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#fca5a5"><span>✗</span><span>Sem memória — histórico gerenciado manualmente</span></div>
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#fca5a5"><span>✗</span><span>Trocar de modelo exige reescrever o código inteiro</span></div>
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#fca5a5"><span>✗</span><span>Sem retry, fallback, streaming ou rastreamento built-in</span></div>
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#fca5a5"><span>✗</span><span>Escala mal: cada novo recurso vira código custom</span></div>
+          </div>
+        </div>
+
+        <!-- COM LANGCHAIN -->
+        <div style="display:flex;flex-direction:column;gap:0">
+          <div style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.4);border-bottom:none;border-radius:14px 14px 0 0;padding:10px 20px;display:flex;align-items:center;gap:10px">
+            <span style="font-size:20px">🟢</span>
+            <span style="font-weight:700;font-size:14px;color:#6ee7b7">Com LangChain — LCEL</span>
+          </div>
+          <div class="card anim-card" style="font-family:monospace;font-size:12.5px;border-radius:0 0 14px 14px;border-top:none;line-height:1.95">
+            <div style="color:#94a3b8">
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain_openai</span> <span style="color:#67e8f9">import</span> ChatOpenAI<br>
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langchain_core.prompts</span> <span style="color:#67e8f9">import</span> ChatPromptTemplate<br><br>
+              <span style="color:#475569"># 1. Definir prompt como template reutilizável</span><br>
+              <span style="color:#6ee7b7">prompt</span> = ChatPromptTemplate.from_messages([<br>
+              &nbsp;&nbsp;(<span style="color:#fca5a5">"system"</span>, <span style="color:#fca5a5">"Você é um assistente útil."</span>),<br>
+              &nbsp;&nbsp;(<span style="color:#fca5a5">"human"</span>,  <span style="color:#fca5a5">"Explique {tema} em 3 pontos."</span>)<br>
+              ])<br><br>
+              <span style="color:#475569"># 2. Declarar o modelo (troca em 1 linha)</span><br>
+              <span style="color:#6ee7b7">llm</span> = ChatOpenAI(model=<span style="color:#fca5a5">"gpt-4o"</span>, temperature=<span style="color:#fcd34d">0.7</span>)<br><br>
+              <span style="color:#475569"># 3. Compor pipeline com | (LCEL)</span><br>
+              <span style="color:#6ee7b7">chain</span> = prompt | llm<br><br>
+              <span style="color:#475569"># 4. Invocar — output já parseado</span><br>
+              <span style="color:#6ee7b7">resposta</span> = chain.invoke({<span style="color:#fca5a5">"tema"</span>: tema})<br>
+              <span style="color:#a78bfa">print</span>(resposta.content)<br><br>
+              <span style="color:#475569"># Streaming: chain.stream({...})</span><br>
+              <span style="color:#475569"># Trocar modelo: ChatAnthropic(...)</span>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:7px">
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#6ee7b7"><span>✔</span><span>Troca de modelo sem reescrever — <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px">ChatAnthropic</code>, <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px">ChatOllama</code>…</span></div>
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#6ee7b7"><span>✔</span><span>Encadeia RAG, parsers, memória e tools com <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px">|</code></span></div>
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#6ee7b7"><span>✔</span><span>Streaming, retry e observabilidade (LangSmith) nativos</span></div>
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#6ee7b7"><span>✔</span><span>Prompts versionáveis, testáveis e reutilizáveis como componentes</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 6 — LANGGRAPH ══════════════════ -->
+  <div class="slide" id="s5">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent2)">🕸️ Framework #2</div>
+      <h2 class="slide-title" style="background:linear-gradient(135deg,#67e8f9,#6ee7b7);-webkit-background-clip:text;-webkit-text-fill-color:transparent">LangGraph</h2>
+      <p class="slide-desc">Construa agentes com <strong>grafos de estados</strong> — controle preciso de fluxo, ciclos e raciocínio multi-etapa.</p>
+      <div class="two-col" style="max-width:1000px">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card anim-card">
+            <div class="card-accent" style="background:var(--accent2)"></div>
+            <span class="card-icon">🔄</span>
+            <div class="card-title">Grafo de Agentes</div>
+            <div class="card-body">Define fluxo como um grafo dirigido: nós são funções/LLMs, arestas são transições condicionais. Suporta ciclos — fundamental para agentes que iteram.</div>
+          </div>
+          <div class="card anim-card">
+            <div class="card-accent" style="background:var(--accent3)"></div>
+            <span class="card-icon">📌</span>
+            <div class="card-title">Estado Compartilhado</div>
+            <div class="card-body">Cada nó lê e escreve em um estado tipado (TypedDict). O estado persiste e evolui ao longo de toda a execução.</div>
+          </div>
+          <div class="card anim-card">
+            <div class="card-accent" style="background:var(--accent4)"></div>
+            <span class="card-icon">⏸️</span>
+            <div class="card-title">Human-in-the-Loop</div>
+            <div class="card-body">Checkpoints e interrupções permitem que humanos revisem, corrijam e aprovem decisões do agente em tempo real.</div>
+          </div>
+        </div>
+        <div class="card anim-card" style="display:flex;flex-direction:column;justify-content:center">
+          <div class="card-accent" style="background:linear-gradient(90deg,var(--accent2),var(--accent3))"></div>
+          <div style="color:var(--accent4);margin-bottom:12px;font-size:12px;font-weight:700">🔄 Fluxo de um Agente LangGraph</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;font-family:monospace;font-size:13px">
+            <div class="arch-box" style="background:rgba(6,182,212,.15);border-color:var(--accent2);color:#67e8f9">START</div>
+            <div style="color:var(--muted)">▼</div>
+            <div class="arch-box" style="background:rgba(124,58,237,.15);border-color:var(--accent1);color:#a78bfa">🧠 Agente (LLM)</div>
+            <div style="display:flex;gap:40px;align-items:center">
+              <div style="color:var(--muted);font-size:12px">tool_call ▼</div>
+              <div style="color:var(--muted);font-size:12px">▼ done</div>
+            </div>
+            <div style="display:flex;gap:20px">
+              <div class="arch-box" style="background:rgba(16,185,129,.15);border-color:var(--accent3);color:#6ee7b7">🔧 Ferramentas</div>
+              <div class="arch-box" style="background:rgba(6,182,212,.15);border-color:var(--accent2);color:#67e8f9">END</div>
+            </div>
+            <div style="color:var(--muted);margin-left:-100px;font-size:12px">↑ resultado</div>
+          </div>
+          <div style="margin-top:16px;font-size:12px;color:var(--muted);line-height:1.6">
+            O agente decide: chamar uma ferramenta ou responder ao usuário. O loop continua até a decisão final.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 7 — LANGGRAPH AVANÇADO ══════════════════ -->
+  <div class="slide" id="s6">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent2)">🕸️ LangGraph Avançado</div>
+      <h2 class="slide-title">Multi-Agentes com LangGraph</h2>
+      <p class="slide-desc">Orquestre múltiplos agentes especializados em grafos complexos.</p>
+      <div class="three-col" style="max-width:900px">
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent2)"></div>
+          <span class="card-icon">🗺️</span>
+          <div class="card-title">Subgrafos</div>
+          <div class="card-body">Agentes complexos podem ser compostos por subgrafos encapsulados — permite modularidade e reuso.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent3)"></div>
+          <span class="card-icon">💾</span>
+          <div class="card-title">Persistência</div>
+          <div class="card-body">Checkpoints automáticos com SQLite, Postgres ou Redis — permite retomar execuções e depurar fluxos.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent4)"></div>
+          <span class="card-icon">🌊</span>
+          <div class="card-title">Streaming</div>
+          <div class="card-body">Suporta streaming de tokens e de eventos do grafo — ideal para UIs responsivas em tempo real.</div>
+        </div>
+      </div>
+      <div class="card anim-card" style="max-width:860px;margin-top:20px">
+        <div class="card-accent" style="background:linear-gradient(90deg,var(--accent2),var(--accent3))"></div>
+        <div style="font-family:monospace;font-size:13px;color:#94a3b8;line-height:1.9">
+          <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">langgraph.graph</span> <span style="color:#67e8f9">import</span> StateGraph, END<br>
+          <span style="color:#6ee7b7">graph</span> = StateGraph(AgentState)<br>
+          graph.add_node(<span style="color:#fca5a5">"agente"</span>, agente_fn)&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#475569"># nó LLM</span><br>
+          graph.add_node(<span style="color:#fca5a5">"ferramentas"</span>, tool_node)&nbsp;<span style="color:#475569"># nó de execução</span><br>
+          graph.add_conditional_edges(<span style="color:#fca5a5">"agente"</span>, decidir_proximo)<br>
+          graph.add_edge(<span style="color:#fca5a5">"ferramentas"</span>, <span style="color:#fca5a5">"agente"</span>)&nbsp;&nbsp;<span style="color:#475569"># loop de volta</span><br>
+          <span style="color:#6ee7b7">app</span> = graph.compile(checkpointer=memory)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 8 — CREWAI ══════════════════ -->
+  <div class="slide" id="s7">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent3)">🤝 Framework #3</div>
+      <h2 class="slide-title" style="background:linear-gradient(135deg,#6ee7b7,#fcd34d);-webkit-background-clip:text;-webkit-text-fill-color:transparent">CrewAI</h2>
+      <p class="slide-desc">Orquestre <strong>equipes de agentes</strong> com papéis, objetivos e tarefas colaborativas — como uma equipe real.</p>
+      <div class="two-col" style="max-width:1000px">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card anim-card">
+            <div class="card-accent" style="background:var(--accent3)"></div>
+            <span class="card-icon">🧑‍💼</span>
+            <div class="card-title">Agents (Agentes)</div>
+            <div class="card-body">Cada agente tem um <strong>papel</strong> (role), <strong>objetivo</strong> (goal), <strong>backstory</strong> e ferramentas próprias. Ex: Pesquisador, Escritor, Analista.</div>
+          </div>
+          <div class="card anim-card">
+            <div class="card-accent" style="background:var(--accent4)"></div>
+            <span class="card-icon">📋</span>
+            <div class="card-title">Tasks (Tarefas)</div>
+            <div class="card-body">Tarefas bem definidas com descrição, output esperado e agente responsável. Podem ter dependências entre si.</div>
+          </div>
+          <div class="card anim-card">
+            <div class="card-accent" style="background:var(--accent2)"></div>
+            <span class="card-icon">🚢</span>
+            <div class="card-title">Crew (Equipe)</div>
+            <div class="card-body">Agrupa agentes e tarefas. Execução sequencial, hierárquica ou paralela. Produz um resultado final colaborativo.</div>
+          </div>
+        </div>
+        <div class="card anim-card" style="font-family:monospace;font-size:12.5px">
+          <div class="card-accent" style="background:linear-gradient(90deg,var(--accent3),var(--accent4))"></div>
+          <div style="color:var(--accent4);margin-bottom:10px;font-family:sans-serif;font-size:12px;font-weight:700">🤝 Exemplo CrewAI</div>
+          <div style="line-height:1.9;color:#94a3b8">
+            <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">crewai</span> <span style="color:#67e8f9">import</span> Agent, Task, Crew<br><br>
+            <span style="color:#6ee7b7">pesquisador</span> = Agent(<br>
+            &nbsp;&nbsp;role=<span style="color:#fca5a5">"Pesquisador Sênior"</span>,<br>
+            &nbsp;&nbsp;goal=<span style="color:#fca5a5">"Encontrar tendências de IA"</span>,<br>
+            &nbsp;&nbsp;tools=[search_tool]<br>
+            )<br><br>
+            <span style="color:#6ee7b7">escritor</span> = Agent(<br>
+            &nbsp;&nbsp;role=<span style="color:#fca5a5">"Redator Tech"</span>,<br>
+            &nbsp;&nbsp;goal=<span style="color:#fca5a5">"Escrever artigos claros"</span><br>
+            )<br><br>
+            <span style="color:#6ee7b7">crew</span> = Crew(<br>
+            &nbsp;&nbsp;agents=[pesquisador, escritor],<br>
+            &nbsp;&nbsp;tasks=[task1, task2],<br>
+            &nbsp;&nbsp;process=<span style="color:#fca5a5">"sequential"</span><br>
+            )<br>
+            <span style="color:#6ee7b7">resultado</span> = crew.kickoff()
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 8b — MCP & A2A ══════════════════ -->
+  <div class="slide" id="s8b">
+    <div class="full-center">
+      <div class="slide-label" style="color:#c4b5fd">🔗 Protocolos Abertos · 2024–2025</div>
+      <h2 class="slide-title">MCP &amp; A2A — os novos padrões do ecossistema</h2>
+      <p class="slide-desc">Assim como HTTP padronizou a web, MCP e A2A estão padronizando como agentes se conectam a ferramentas e entre si.</p>
+
+      <div class="two-col" style="max-width:1100px;align-items:start">
+
+        <!-- MCP -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="background:rgba(167,139,250,.13);border:1px solid rgba(167,139,250,.45);border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:14px">
+            <span style="font-size:32px">🔌</span>
+            <div>
+              <div style="font-weight:800;font-size:17px;color:#c4b5fd">MCP — Model Context Protocol</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:3px">Criado pela Anthropic · Nov 2024 · Open-source</div>
+            </div>
+          </div>
+
+          <div class="card anim-card" style="padding:18px 22px">
+            <div class="card-accent" style="background:var(--accent1)"></div>
+            <div style="font-size:14px;color:var(--muted);line-height:1.75">
+              Protocolo <strong style="color:var(--text)">cliente-servidor</strong> que padroniza como LLMs e agentes se conectam a <strong style="color:var(--text)">ferramentas externas, APIs e fontes de dados</strong>. É como uma "tomada universal" para tools de IA.
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div style="background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:16px;margin-bottom:4px">🧩</div>
+              <div style="font-weight:700;font-size:12px;color:#c4b5fd;margin-bottom:3px">Como funciona</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Servidores MCP expõem tools, resources e prompts. Clientes (LLMs/agentes) descobrem e invocam essas capacidades via protocolo JSON-RPC.</div>
+            </div>
+            <div style="background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:16px;margin-bottom:4px">🌍</div>
+              <div style="font-weight:700;font-size:12px;color:#c4b5fd;margin-bottom:3px">Adoção</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Claude, Cursor, VS Code Copilot, AWS Strands, Google ADK, LangChain e centenas de servidores comunitários já suportam MCP.</div>
+            </div>
+            <div style="background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:16px;margin-bottom:4px">🏗️</div>
+              <div style="font-weight:700;font-size:12px;color:#c4b5fd;margin-bottom:3px">Benefício</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Escreva uma tool <strong style="color:var(--text)">uma vez</strong> e use em qualquer agente compatível — sem reescrever integrações para cada framework.</div>
+            </div>
+            <div style="background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:16px;margin-bottom:4px">📦</div>
+              <div style="font-weight:700;font-size:12px;color:#c4b5fd;margin-bottom:3px">Exemplos de servers</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">GitHub, Google Drive, Slack, Postgres, Brave Search, Puppeteer, Filesystem — prontos para usar.</div>
+            </div>
+          </div>
+
+          <div class="card anim-card" style="font-family:monospace;font-size:11.5px;line-height:1.85;padding:14px 18px">
+            <div style="color:#c4b5fd;font-family:sans-serif;font-size:11px;font-weight:700;margin-bottom:8px">🔌 MCP — criando um servidor</div>
+            <div style="color:#94a3b8">
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">mcp.server</span> <span style="color:#67e8f9">import</span> MCPServer<br>
+              <span style="color:#6ee7b7">server</span> = MCPServer(<span style="color:#fca5a5">"meu-crm"</span>)<br><br>
+              <span style="color:#a78bfa">@server.tool</span><br>
+              <span style="color:#67e8f9">def</span> <span style="color:#6ee7b7">buscar_cliente</span>(nome: str) -&gt; dict:<br>
+              &nbsp;&nbsp;<span style="color:#67e8f9">return</span> crm.get(nome)<br><br>
+              <span style="color:#475569"># Qualquer agente MCP-compatível</span><br>
+              <span style="color:#475569"># agora usa essa tool automaticamente</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- A2A -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="background:rgba(96,165,250,.13);border:1px solid rgba(96,165,250,.45);border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:14px">
+            <span style="font-size:32px">🤝</span>
+            <div>
+              <div style="font-weight:800;font-size:17px;color:#93c5fd">A2A — Agent-to-Agent Protocol</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:3px">Criado pela Google · Abr 2025 · Open-source</div>
+            </div>
+          </div>
+
+          <div class="card anim-card" style="padding:18px 22px">
+            <div class="card-accent" style="background:var(--accent2)"></div>
+            <div style="font-size:14px;color:var(--muted);line-height:1.75">
+              Protocolo para que <strong style="color:var(--text)">agentes de IA se comuniquem entre si</strong> de forma padronizada — mesmo que construídos com frameworks diferentes ou rodando em nuvens distintas. Resolve o problema de <strong style="color:var(--text)">interoperabilidade entre agentes</strong>.
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div style="background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:16px;margin-bottom:4px">📡</div>
+              <div style="font-weight:700;font-size:12px;color:#93c5fd;margin-bottom:3px">Como funciona</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Cada agente expõe um <strong style="color:var(--text)">Agent Card</strong> (JSON) descrevendo suas capacidades. Outros agentes descobrem e delegam tarefas via HTTP + SSE.</div>
+            </div>
+            <div style="background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:16px;margin-bottom:4px">🔄</div>
+              <div style="font-weight:700;font-size:12px;color:#93c5fd;margin-bottom:3px">vs MCP</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6"><strong style="color:var(--text)">MCP</strong>: agente ↔ ferramenta/dado.<br><strong style="color:var(--text)">A2A</strong>: agente ↔ agente.<br>São <strong style="color:var(--text)">complementares</strong>, não concorrentes.</div>
+            </div>
+            <div style="background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:16px;margin-bottom:4px">🌐</div>
+              <div style="font-weight:700;font-size:12px;color:#93c5fd;margin-bottom:3px">Caso de uso</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Agente de vendas (CrewAI) delega análise financeira a agente especialista (LangGraph) em outra empresa, sem acoplamento de código.</div>
+            </div>
+            <div style="background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:16px;margin-bottom:4px">🏢</div>
+              <div style="font-weight:700;font-size:12px;color:#93c5fd;margin-bottom:3px">Adoção</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Google ADK, SAP, Salesforce, ServiceNow, MongoDB e mais de 50 parceiros já anunciaram suporte ao protocolo.</div>
+            </div>
+          </div>
+
+          <div class="card anim-card" style="font-family:monospace;font-size:11.5px;line-height:1.85;padding:14px 18px">
+            <div style="color:#93c5fd;font-family:sans-serif;font-size:11px;font-weight:700;margin-bottom:8px">🤝 A2A — Agent Card (JSON)</div>
+            <div style="color:#94a3b8">
+              {<br>
+              &nbsp;&nbsp;<span style="color:#fca5a5">"name"</span>: <span style="color:#6ee7b7">"agente-financeiro"</span>,<br>
+              &nbsp;&nbsp;<span style="color:#fca5a5">"description"</span>: <span style="color:#6ee7b7">"Análise de risco"</span>,<br>
+              &nbsp;&nbsp;<span style="color:#fca5a5">"url"</span>: <span style="color:#6ee7b7">"https://bank.ai/agent"</span>,<br>
+              &nbsp;&nbsp;<span style="color:#fca5a5">"capabilities"</span>: {<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#fca5a5">"streaming"</span>: <span style="color:#fcd34d">true</span>,<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#fca5a5">"skills"</span>: [<span style="color:#6ee7b7">"risk_score"</span>,<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#6ee7b7">"portfolio_analysis"</span>]<br>
+              &nbsp;&nbsp;}<br>
+              }<br>
+              <span style="color:#475569"># Qualquer agente A2A descobre</span><br>
+              <span style="color:#475569"># e delega tarefas automaticamente</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 9 — COMPARATIVO ══════════════════ -->
+  <div class="slide" id="s8">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent4)">⚖️ Comparativo Geral</div>
+      <h2 class="slide-title">Os 5 grandes frameworks frente a frente</h2>
+      <p class="slide-desc">LangChain · LangGraph · CrewAI · Google ADK · AWS Strands — cada um com seu ponto forte.</p>
+      <div style="overflow-x:auto;width:100%;max-width:1140px">
+        <table class="compare">
+          <thead>
+            <tr>
+              <th>Critério</th>
+              <th style="color:#a78bfa">🔗 LangChain</th>
+              <th style="color:#67e8f9">🕸️ LangGraph</th>
+              <th style="color:#6ee7b7">🤝 CrewAI</th>
+              <th style="color:#60a5fa">☁️ Google ADK</th>
+              <th style="color:#fb923c">🟠 AWS Strands</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Lançamento</td>
+              <td>2022</td>
+              <td>2024</td>
+              <td>2023</td>
+              <td>Abr 2025</td>
+              <td>Mai 2025</td>
+            </tr>
+            <tr>
+              <td>Curva de aprendizado</td>
+              <td>Média</td>
+              <td>Alta</td>
+              <td>Baixa</td>
+              <td>Média</td>
+              <td>Baixa</td>
+            </tr>
+            <tr>
+              <td>Multi-agentes</td>
+              <td><span class="dot-part">◕</span> Básico</td>
+              <td><span class="dot-yes">✔</span> Avançado</td>
+              <td><span class="dot-yes">✔</span> Nativo</td>
+              <td><span class="dot-yes">✔</span> Nativo</td>
+              <td><span class="dot-part">◕</span> Crescendo</td>
+            </tr>
+            <tr>
+              <td>Controle de fluxo</td>
+              <td><span class="dot-part">◕</span> Sequencial</td>
+              <td><span class="dot-yes">✔</span> Grafo/Ciclos</td>
+              <td><span class="dot-part">◕</span> Seq./Hier.</td>
+              <td><span class="dot-yes">✔</span> Seq./Par./Loop</td>
+              <td><span class="dot-part">◕</span> Loop simples</td>
+            </tr>
+            <tr>
+              <td>RAG integrado</td>
+              <td><span class="dot-yes">✔</span> Excelente</td>
+              <td><span class="dot-part">◕</span> Via LangChain</td>
+              <td><span class="dot-part">◕</span> Via Tools</td>
+              <td><span class="dot-part">◕</span> Via Vertex AI</td>
+              <td><span class="dot-part">◕</span> Via Bedrock KB</td>
+            </tr>
+            <tr>
+              <td>Human-in-the-loop</td>
+              <td><span class="dot-no">✗</span> Limitado</td>
+              <td><span class="dot-yes">✔</span> Nativo</td>
+              <td><span class="dot-part">◕</span> Básico</td>
+              <td><span class="dot-yes">✔</span> Nativo</td>
+              <td><span class="dot-part">◕</span> Via Lambda</td>
+            </tr>
+            <tr>
+              <td>Cloud nativa</td>
+              <td><span class="dot-no">✗</span> Neutra</td>
+              <td><span class="dot-no">✗</span> Neutra</td>
+              <td><span class="dot-no">✗</span> Neutra</td>
+              <td><span class="dot-yes">✔</span> Google Cloud</td>
+              <td><span class="dot-yes">✔</span> AWS</td>
+            </tr>
+            <tr>
+              <td>Modelos suportados</td>
+              <td>Todos (+200)</td>
+              <td>Todos (via LC)</td>
+              <td>Todos</td>
+              <td>Gemini (foco)</td>
+              <td>Bedrock (foco)</td>
+            </tr>
+            <tr style="background:rgba(167,139,250,.05)">
+              <td style="font-weight:700;color:#c4b5fd">🔌 MCP<br><small style="font-weight:400;color:#94a3b8;font-size:11px">Model Context Protocol</small></td>
+              <td><span class="dot-part">◕</span> Via plugins</td>
+              <td><span class="dot-part">◕</span> Via LC</td>
+              <td><span class="dot-part">◕</span> Crescendo</td>
+              <td><span class="dot-yes">✔</span> Suportado</td>
+              <td><span class="dot-yes">✔</span> Nativo</td>
+            </tr>
+            <tr style="background:rgba(96,165,250,.05)">
+              <td style="font-weight:700;color:#93c5fd">🤝 A2A<br><small style="font-weight:400;color:#94a3b8;font-size:11px">Agent-to-Agent Protocol</small></td>
+              <td><span class="dot-no">✗</span> Não suporta</td>
+              <td><span class="dot-part">◕</span> Experimental</td>
+              <td><span class="dot-no">✗</span> Não suporta</td>
+              <td><span class="dot-yes">✔</span> Nativo (criador)</td>
+              <td><span class="dot-part">◕</span> Crescendo</td>
+            </tr>
+            <tr>
+              <td>Ideal para</td>
+              <td>Pipelines & RAG</td>
+              <td>Agentes complexos</td>
+              <td>Equipes autônomas</td>
+              <td>Stack Google</td>
+              <td>Stack AWS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 10 — OUTROS FRAMEWORKS ══════════════════ -->
+  <div class="slide" id="s9">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent5)">🌐 Ecossistema</div>
+      <h2 class="slide-title">Outros Frameworks Importantes</h2>
+      <p class="slide-desc">O ecossistema de IA é vasto — conheça as principais alternativas.</p>
+      <div class="two-col" style="max-width:1000px">
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent4)"></div>
+          <span class="card-icon">🦙</span>
+          <div class="card-title">LlamaIndex</div>
+          <div class="card-body">Especialista em ingestão e indexação de dados. Excelente para RAG com PDFs, bancos de dados e fontes diversas. Complementa bem o LangChain.</div>
+          <div style="margin-top:10px">
+            <span class="tag chip-amber">RAG</span>
+            <span class="tag chip-amber">Indexação</span>
+            <span class="tag chip-amber">Data Connectors</span>
+          </div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent5)"></div>
+          <span class="card-icon">🔬</span>
+          <div class="card-title">AutoGen (Microsoft)</div>
+          <div class="card-body">Framework da Microsoft para conversas multi-agentes. Agentes trocam mensagens entre si para resolver tarefas complexas colaborativamente.</div>
+          <div style="margin-top:10px">
+            <span class="tag chip-red">Microsoft</span>
+            <span class="tag chip-red">Multi-agentes</span>
+            <span class="tag chip-red">Chat</span>
+          </div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent2)"></div>
+          <span class="card-icon">🌊</span>
+          <div class="card-title">Haystack</div>
+          <div class="card-body">Focado em NLP e busca semântica. Pipelines de QA, extração de informação e RAG com componentes modulares altamente configuráveis.</div>
+          <div style="margin-top:10px">
+            <span class="tag chip-cyan">NLP</span>
+            <span class="tag chip-cyan">Search</span>
+            <span class="tag chip-cyan">Pipelines</span>
+          </div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent3)"></div>
+          <span class="card-icon">🦜</span>
+          <div class="card-title">LangSmith + LangServe</div>
+          <div class="card-body">Ferramentas da equipe LangChain para <strong>observabilidade</strong> (rastreamento, debug, avaliação) e <strong>deploy</strong> de chains como APIs REST.</div>
+          <div style="margin-top:10px">
+            <span class="tag chip-green">Observabilidade</span>
+            <span class="tag chip-green">Deploy</span>
+            <span class="tag chip-green">Produção</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 10b — GOOGLE ADK & AWS STRANDS ══════════════════ -->
+  <div class="slide" id="s9b">
+    <div class="full-center">
+      <div class="slide-label" style="color:#60a5fa">🆕 Novos Players · 2025</div>
+      <h2 class="slide-title">Google ADK &amp; AWS Strands</h2>
+      <p class="slide-desc">As big techs entram no jogo com frameworks oficiais integrados às suas nuvens.</p>
+
+      <div class="two-col" style="max-width:1100px;align-items:start">
+
+        <!-- GOOGLE ADK -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.4);border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:14px">
+            <span style="font-size:32px">☁️</span>
+            <div>
+              <div style="font-weight:800;font-size:16px;color:#93c5fd">Google Agent Development Kit</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:2px">Open-source · Lançado Abril 2025 · Python</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div style="background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:18px;margin-bottom:5px">🧩</div>
+              <div style="font-weight:700;font-size:13px;color:#93c5fd;margin-bottom:3px">Agentes hierárquicos</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Orquestra sub-agentes especializados em árvores de delegação com controle total do fluxo.</div>
+            </div>
+            <div style="background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:18px;margin-bottom:5px">🔄</div>
+              <div style="font-weight:700;font-size:13px;color:#93c5fd;margin-bottom:3px">Fluxos: seq, paralelo, loop</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Pipelines sequenciais, execução paralela e laços condicionais nativos sem código extra.</div>
+            </div>
+            <div style="background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:18px;margin-bottom:5px">🔌</div>
+              <div style="font-weight:700;font-size:13px;color:#93c5fd;margin-bottom:3px">Integração Google Cloud</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Deploy nativo no Vertex AI. Ferramentas built-in para Search, Maps, Gmail, Calendar e Drive.</div>
+            </div>
+            <div style="background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:18px;margin-bottom:5px">🛡️</div>
+              <div style="font-weight:700;font-size:13px;color:#93c5fd;margin-bottom:3px">Safety &amp; Avaliação</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Guardrails integrados com Responsible AI. Avaliação automática de qualidade de respostas.</div>
+            </div>
+          </div>
+
+          <!-- Código ADK -->
+          <div class="card anim-card" style="font-family:monospace;font-size:11.5px;line-height:1.85;padding:14px 18px">
+            <div style="color:#60a5fa;font-family:sans-serif;font-size:11px;font-weight:700;margin-bottom:8px">☁️ Google ADK — exemplo</div>
+            <div style="color:#94a3b8">
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">google.adk.agents</span> <span style="color:#67e8f9">import</span> Agent<br>
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">google.adk.tools</span> <span style="color:#67e8f9">import</span> google_search<br><br>
+              <span style="color:#6ee7b7">agente</span> = Agent(<br>
+              &nbsp;&nbsp;name=<span style="color:#fca5a5">"pesquisador"</span>,<br>
+              &nbsp;&nbsp;model=<span style="color:#fca5a5">"gemini-2.0-flash"</span>,<br>
+              &nbsp;&nbsp;instruction=<span style="color:#fca5a5">"Pesquise e resuma notícias."</span>,<br>
+              &nbsp;&nbsp;tools=[google_search]<br>
+              )<br><br>
+              <span style="color:#475569"># Execução simples</span><br>
+              <span style="color:#6ee7b7">resp</span> = agente.run(<span style="color:#fca5a5">"Novidades em IA hoje"</span>)
+            </div>
+          </div>
+        </div>
+
+        <!-- AWS STRANDS -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.4);border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:14px">
+            <span style="font-size:32px">🟠</span>
+            <div>
+              <div style="font-weight:800;font-size:16px;color:#fdba74">AWS Strands Agents</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:2px">Open-source · Lançado Maio 2025 · Python</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div style="background:rgba(251,146,60,.07);border:1px solid rgba(251,146,60,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:18px;margin-bottom:5px">🎯</div>
+              <div style="font-weight:700;font-size:13px;color:#fdba74;margin-bottom:3px">Model-driven simples</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Filosofia minimalista: defina o agente, as tools e deixe o modelo decidir o fluxo automaticamente.</div>
+            </div>
+            <div style="background:rgba(251,146,60,.07);border:1px solid rgba(251,146,60,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:18px;margin-bottom:5px">☁️</div>
+              <div style="font-weight:700;font-size:13px;color:#fdba74;margin-bottom:3px">AWS Bedrock nativo</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Suporta Claude, Llama, Titan e Mistral via Bedrock. Deploy direto em Lambda, ECS e Step Functions.</div>
+            </div>
+            <div style="background:rgba(251,146,60,.07);border:1px solid rgba(251,146,60,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:18px;margin-bottom:5px">🔧</div>
+              <div style="font-weight:700;font-size:13px;color:#fdba74;margin-bottom:3px">Tools como decoradores</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Transforme qualquer função Python em tool do agente com um simples <code style="background:rgba(255,255,255,.07);padding:1px 5px;border-radius:3px">@tool</code>.</div>
+            </div>
+            <div style="background:rgba(251,146,60,.07);border:1px solid rgba(251,146,60,.2);border-radius:10px;padding:12px 14px">
+              <div style="font-size:18px;margin-bottom:5px">🔗</div>
+              <div style="font-weight:700;font-size:13px;color:#fdba74;margin-bottom:3px">Multi-agentes &amp; MCP</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.6">Agentes se comunicam entre si. Suporte nativo ao protocolo MCP para tools padronizadas.</div>
+            </div>
+          </div>
+
+          <!-- Código Strands -->
+          <div class="card anim-card" style="font-family:monospace;font-size:11.5px;line-height:1.85;padding:14px 18px">
+            <div style="color:#fb923c;font-family:sans-serif;font-size:11px;font-weight:700;margin-bottom:8px">🟠 AWS Strands — exemplo</div>
+            <div style="color:#94a3b8">
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">strands</span> <span style="color:#67e8f9">import</span> Agent, tool<br>
+              <span style="color:#67e8f9">from</span> <span style="color:#fcd34d">strands_tools</span> <span style="color:#67e8f9">import</span> http_request<br><br>
+              <span style="color:#475569"># Qualquer função vira uma tool</span><br>
+              <span style="color:#a78bfa">@tool</span><br>
+              <span style="color:#67e8f9">def</span> <span style="color:#6ee7b7">buscar_preco</span>(produto: str) -&gt; str:<br>
+              &nbsp;&nbsp;<span style="color:#67e8f9">return</span> db.query(produto)<br><br>
+              <span style="color:#6ee7b7">agente</span> = Agent(<br>
+              &nbsp;&nbsp;tools=[buscar_preco, http_request]<br>
+              )<br><br>
+              <span style="color:#475569"># O modelo decide quando usar cada tool</span><br>
+              <span style="color:#6ee7b7">resp</span> = agente(<span style="color:#fca5a5">"Qual o preço do item X?"</span>)
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 11 — CASOS DE USO ══════════════════ -->
+  <div class="slide" id="s10">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent3)">💼 Aplicações Reais</div>
+      <h2 class="slide-title">Casos de Uso na Prática</h2>
+      <p class="slide-desc">Do chatbot ao agente autônomo — o que você pode construir hoje.</p>
+      <div class="usecase-grid">
+        <div class="usecase-item">
+          <div class="usecase-icon">🤖</div>
+          <div>
+            <div class="usecase-title">Chatbots Inteligentes</div>
+            <div class="usecase-desc">Assistentes com memória, personalidade e acesso a bases de conhecimento corporativas via RAG.</div>
+          </div>
+        </div>
+        <div class="usecase-item">
+          <div class="usecase-icon">📊</div>
+          <div>
+            <div class="usecase-title">Análise de Dados Autônoma</div>
+            <div class="usecase-desc">Agentes que consultam bancos de dados, geram gráficos e relatórios automaticamente sob demanda.</div>
+          </div>
+        </div>
+        <div class="usecase-item">
+          <div class="usecase-icon">🔍</div>
+          <div>
+            <div class="usecase-title">Research Agents</div>
+            <div class="usecase-desc">CrewAI com agentes pesquisador + analista + escritor produzindo relatórios completos de inteligência de mercado.</div>
+          </div>
+        </div>
+        <div class="usecase-item">
+          <div class="usecase-icon">💻</div>
+          <div>
+            <div class="usecase-title">Assistentes de Código</div>
+            <div class="usecase-desc">Agentes que lêem código, executam testes, corrigem bugs e fazem PR review de forma autônoma.</div>
+          </div>
+        </div>
+        <div class="usecase-item">
+          <div class="usecase-icon">📧</div>
+          <div>
+            <div class="usecase-title">Automação de Workflows</div>
+            <div class="usecase-desc">Processamento de emails, triagem de suporte, roteamento e resposta automática com aprovação humana.</div>
+          </div>
+        </div>
+        <div class="usecase-item">
+          <div class="usecase-icon">🏥</div>
+          <div>
+            <div class="usecase-title">Domínios Especializados</div>
+            <div class="usecase-desc">Assistentes jurídicos, médicos e financeiros com RAG sobre documentação regulatória e histórico de casos.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 12 — BOAS PRÁTICAS ══════════════════ -->
+  <div class="slide" id="s11">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent4)">✅ Boas Práticas</div>
+      <h2 class="slide-title">Construindo com Qualidade</h2>
+      <p class="slide-desc">Princípios para aplicações de IA robustas, seguras e confiáveis.</p>
+      <div class="two-col" style="max-width:940px">
+        <ul class="feature-list">
+          <li>
+            <span class="fl-icon">🎯</span>
+            <div><strong>Prompts claros e versionados</strong><br><span style="color:var(--muted);font-size:13px">Use templates reutilizáveis, versione seus prompts e teste iterativamente.</span></div>
+          </li>
+          <li>
+            <span class="fl-icon">🔍</span>
+            <div><strong>Observabilidade com LangSmith</strong><br><span style="color:var(--muted);font-size:13px">Trace todas as chamadas, meça latência e avalie qualidade de outputs.</span></div>
+          </li>
+          <li>
+            <span class="fl-icon">⚡</span>
+            <div><strong>Streaming para UX responsiva</strong><br><span style="color:var(--muted);font-size:13px">Nunca faça o usuário esperar o output completo — use streaming de tokens.</span></div>
+          </li>
+          <li>
+            <span class="fl-icon">💰</span>
+            <div><strong>Controle de custos</strong><br><span style="color:var(--muted);font-size:13px">Monitore tokens consumidos. Use modelos menores para tarefas simples.</span></div>
+          </li>
+        </ul>
+        <ul class="feature-list">
+          <li>
+            <span class="fl-icon">🛡️</span>
+            <div><strong>Guardrails e validação</strong><br><span style="color:var(--muted);font-size:13px">Valide inputs e outputs. Use ferramentas como Guardrails AI ou Pydantic.</span></div>
+          </li>
+          <li>
+            <span class="fl-icon">🔄</span>
+            <div><strong>Fallback e retry</strong><br><span style="color:var(--muted);font-size:13px">Implemente retry com backoff exponencial e fallback para modelos alternativos.</span></div>
+          </li>
+          <li>
+            <span class="fl-icon">🔐</span>
+            <div><strong>Segurança e privacidade</strong><br><span style="color:var(--muted);font-size:13px">Nunca exponha chaves de API. Sanitize dados sensíveis antes de enviar ao LLM.</span></div>
+          </li>
+          <li>
+            <span class="fl-icon">🧪</span>
+            <div><strong>Testes e avaliação contínua</strong><br><span style="color:var(--muted);font-size:13px">Crie datasets de avaliação e meça qualidade a cada mudança de prompt ou modelo.</span></div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 13 — TENDÊNCIAS ══════════════════ -->
+  <div class="slide" id="s12">
+    <div class="full-center">
+      <div class="slide-label" style="color:var(--accent2)">🚀 Futuro</div>
+      <h2 class="slide-title">Tendências e o que vem por aí</h2>
+      <p class="slide-desc">O campo evolui rapidamente — fique de olho nestas direções.</p>
+      <div class="three-col" style="max-width:960px">
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent1)"></div>
+          <span class="card-icon">🤖</span>
+          <div class="card-title">Agentes Autônomos</div>
+          <div class="card-body">Agentes capazes de planejar, executar e adaptar-se por dias ou semanas sem supervisão humana constante.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent2)"></div>
+          <span class="card-icon">👁️</span>
+          <div class="card-title">Modelos Multimodais</div>
+          <div class="card-body">LLMs que processam texto, imagem, áudio e vídeo simultaneamente — expandindo fronteiras de aplicações.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent3)"></div>
+          <span class="card-icon">🏃</span>
+          <div class="card-title">Modelos On-Device</div>
+          <div class="card-body">LLMs rodando localmente (Llama, Mistral) trazem privacidade, velocidade e zero custo de API.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent4)"></div>
+          <span class="card-icon">📐</span>
+          <div class="card-title">Structured Outputs</div>
+          <div class="card-body">Outputs estruturados garantidos (JSON Schema, Pydantic) eliminam parsing frágil e aumentam confiabilidade.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:var(--accent5)"></div>
+          <span class="card-icon">🔧</span>
+          <div class="card-title">Function Calling Nativo</div>
+          <div class="card-body">Modelos com suporte nativo a chamada de funções tornam agentes mais precisos, rápidos e baratos.</div>
+        </div>
+        <div class="card anim-card">
+          <div class="card-accent" style="background:linear-gradient(90deg,var(--accent1),var(--accent2))"></div>
+          <span class="card-icon">🧬</span>
+          <div class="card-title">Fine-tuning Acessível</div>
+          <div class="card-body">LoRA e QLoRA permitem ajustar modelos grandes em hardware comum para domínios específicos.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLIDE 14 — FECHAMENTO ══════════════════ -->
+  <div class="slide hero-slide" id="s13">
+    <div class="full-center">
+      <div class="hero-badge">🎯 Resumo</div>
+      <h2 class="hero-title" style="font-size:clamp(28px,3.5vw,52px)">Escolha o Framework Certo</h2>
+      <div class="closing-grid">
+        <div class="closing-item">
+          <div class="icon">🔗</div>
+          <div class="value" style="color:#a78bfa">LangChain</div>
+          <div class="label">Pipelines, RAG e integração<br>com qualquer LLM ou API</div>
+        </div>
+        <div class="closing-item">
+          <div class="icon">🕸️</div>
+          <div class="value" style="color:#67e8f9">LangGraph</div>
+          <div class="label">Agentes com lógica complexa,<br>ciclos e controle total</div>
+        </div>
+        <div class="closing-item">
+          <div class="icon">🤝</div>
+          <div class="value" style="color:#6ee7b7">CrewAI</div>
+          <div class="label">Equipes de agentes com<br>papéis e objetivos claros</div>
+        </div>
+        <div class="closing-item">
+          <div class="icon">☁️</div>
+          <div class="value" style="color:#93c5fd">Google ADK</div>
+          <div class="label">Stack Google, Gemini,<br>A2A nativo e Vertex AI</div>
+        </div>
+        <div class="closing-item">
+          <div class="icon">🟠</div>
+          <div class="value" style="color:#fdba74">AWS Strands</div>
+          <div class="label">Stack AWS, Bedrock,<br>MCP nativo e simplicidade</div>
+        </div>
+      </div>
+      <!-- Protocolos -->
+      <div style="display:flex;gap:14px;margin-top:18px;flex-wrap:wrap;justify-content:center">
+        <div style="background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.35);border-radius:12px;padding:10px 20px;text-align:center;min-width:160px">
+          <div style="font-size:18px;margin-bottom:3px">🔌</div>
+          <div style="font-weight:700;font-size:13px;color:#c4b5fd">MCP</div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px">Agente ↔ Ferramenta</div>
+        </div>
+        <div style="background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.35);border-radius:12px;padding:10px 20px;text-align:center;min-width:160px">
+          <div style="font-size:18px;margin-bottom:3px">🤝</div>
+          <div style="font-weight:700;font-size:13px;color:#93c5fd">A2A</div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px">Agente ↔ Agente</div>
+        </div>
+      </div>
+      <div class="glow-card" style="margin-top:18px;padding:18px 32px">
+        <p>
+          O futuro do software é <strong>agêntico</strong> e <strong>interoperável</strong>.<br>
+          Frameworks + protocolos abertos (MCP, A2A) são a base para construir sistemas que
+          <strong>pensam, planejam, colaboram e agem</strong> de forma autônoma.
+        </p>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+        <span class="chip chip-purple">docs.langchain.com</span>
+        <span class="chip chip-cyan">langgraph docs</span>
+        <span class="chip chip-green">docs.crewai.com</span>
+        <span class="chip" style="background:rgba(96,165,250,.15);border-color:#60a5fa;color:#93c5fd">google.github.io/adk</span>
+        <span class="chip" style="background:rgba(251,146,60,.15);border-color:#fb923c;color:#fdba74">strandsagents.com</span>
+        <span class="chip" style="background:rgba(167,139,250,.15);border-color:#a78bfa;color:#c4b5fd">modelcontextprotocol.io</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /deck -->
+
+<!-- NAV -->
+<button id="btnFs" onclick="toggleFs()" title="Tela cheia (F)">⛶</button>
+
+<div class="nav">
+  <button id="btnPrev" onclick="go(-1)" disabled>←</button>
+  <button id="btnNext" onclick="go(1)">→</button>
+</div>
+<div class="slide-counter" id="counter">1 / 14</div>
+<div class="hint">← → teclas de seta para navegar</div>
+
+<script>
+  /* ══════════════════════════════════════
+     PARTICLE NETWORK BACKGROUND
+  ══════════════════════════════════════ */
+  (function () {
+    const canvas = document.getElementById('particles');
+    const ctx    = canvas.getContext('2d');
+    const COLORS = ['#7c3aed','#06b6d4','#10b981','#f59e0b'];
+    let W, H, pts;
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    function mkPts(n) {
+      return Array.from({ length: n }, () => ({
+        x:  Math.random() * W,
+        y:  Math.random() * H,
+        vx: (Math.random() - .5) * .5,
+        vy: (Math.random() - .5) * .5,
+        r:  Math.random() * 1.8 + 0.8,
+        c:  COLORS[Math.floor(Math.random() * COLORS.length)]
+      }));
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+          const d  = Math.sqrt(dx * dx + dy * dy);
+          if (d < 150) {
+            ctx.beginPath();
+            ctx.moveTo(pts[i].x, pts[i].y);
+            ctx.lineTo(pts[j].x, pts[j].y);
+            ctx.strokeStyle = `rgba(124,58,237,${(1 - d / 150) * 0.2})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+        ctx.beginPath();
+        ctx.arc(pts[i].x, pts[i].y, pts[i].r, 0, Math.PI * 2);
+        ctx.fillStyle = pts[i].c + 'bb';
+        ctx.fill();
+        pts[i].x += pts[i].vx; pts[i].y += pts[i].vy;
+        if (pts[i].x < 0 || pts[i].x > W) pts[i].vx *= -1;
+        if (pts[i].y < 0 || pts[i].y > H) pts[i].vy *= -1;
+      }
+      requestAnimationFrame(draw);
+    }
+    resize(); pts = mkPts(68); draw();
+    window.addEventListener('resize', () => { resize(); pts = mkPts(68); });
+  })();
+
+  /* ══════════════════════════════════════
+     HERO TYPING EFFECT
+  ══════════════════════════════════════ */
+  function runTyping() {
+    const el = document.querySelector('#s0 .hero-title');
+    if (!el || el.dataset.typed) return;
+    el.dataset.typed = '1';
+    const full = el.textContent.trim();
+    el.innerHTML = '';
+    const cur = document.createElement('span');
+    cur.className = 'cursor';
+    el.appendChild(cur);
+    let i = 0;
+    const iv = setInterval(() => {
+      if (i >= full.length) { clearInterval(iv); return; }
+      const ch = full[i++];
+      if (ch === '\n') { cur.before(document.createElement('br')); }
+      else { cur.before(document.createTextNode(ch)); }
+    }, 36);
+  }
+
+  /* ══════════════════════════════════════
+     EFFORT BARS ANIMATION
+  ══════════════════════════════════════ */
+  function animateBars(slide) {
+    slide.querySelectorAll('.ebar').forEach(bar => {
+      const target = bar.dataset.w;
+      if (!target) return;
+      bar.style.width = '0';
+      setTimeout(() => { bar.style.width = target; }, 200);
+    });
+  }
+
+  /* ══════════════════════════════════════
+     CARD STAGGER — re-trigger on each entry
+  ══════════════════════════════════════ */
+  function resetCards(slide) {
+    slide.querySelectorAll('.anim-card').forEach(c => {
+      c.style.animation = 'none';
+      void c.offsetHeight;
+      c.style.animation = '';
+    });
+  }
+
+  /* ══════════════════════════════════════
+     SLIDE ENGINE
+  ══════════════════════════════════════ */
+  const slides = document.querySelectorAll('.slide');
+  let cur = 0;
+
+  function onSlideEnter(slide) {
+    resetCards(slide);
+    animateBars(slide);
+    if (slide.id === 's0') setTimeout(runTyping, 300);
+  }
+
+  function go(dir) {
+    const next = cur + dir;
+    if (next < 0 || next >= slides.length) return;
+    slides[cur].classList.remove('active');
+    slides[cur].classList.add('exit');
+    setTimeout(() => slides[cur].classList.remove('exit'), 500);
+    cur = next;
+    slides[cur].classList.add('active');
+    onSlideEnter(slides[cur]);
+    update();
+  }
+
+  function update() {
+    document.getElementById('counter').textContent = (cur + 1) + ' / ' + slides.length;
+    document.getElementById('btnPrev').disabled = cur === 0;
+    document.getElementById('btnNext').disabled = cur === slides.length - 1;
+    document.getElementById('progress').style.width = ((cur + 1) / slides.length * 100) + '%';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   go(-1);
+  });
+
+  let tx = 0;
+  document.addEventListener('touchstart', e => tx = e.touches[0].clientX);
+  document.addEventListener('touchend', e => {
+    const dx = tx - e.changedTouches[0].clientX;
+    if (Math.abs(dx) > 50) go(dx > 0 ? 1 : -1);
+  });
+
+  update();
+  onSlideEnter(slides[0]);
+
+  /* ══════════════════════════════════════
+     FULLSCREEN
+  ══════════════════════════════════════ */
+  const btnFs = document.getElementById('btnFs');
+
+  function toggleFs() {
+    const isFs = document.fullscreenElement
+               || document.webkitFullscreenElement
+               || document.mozFullScreenElement;
+    if (!isFs) {
+      const el = document.documentElement;
+      (el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen).call(el);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen).call(document);
+    }
+  }
+
+  function onFsChange() {
+    const isFs = !!(document.fullscreenElement
+                 || document.webkitFullscreenElement
+                 || document.mozFullScreenElement);
+    btnFs.textContent = isFs ? '✕' : '⛶';
+    btnFs.title       = isFs ? 'Sair da tela cheia (F)' : 'Tela cheia (F)';
+    btnFs.classList.toggle('is-fs', isFs);
+  }
+
+  document.addEventListener('fullscreenchange',       onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+  document.addEventListener('mozfullscreenchange',    onFsChange);
+
+  // Atalho de teclado F
+  document.addEventListener('keydown', e => {
+    if (e.key === 'f' || e.key === 'F') toggleFs();
+  });
+</script>
+</body>
+</html>
